@@ -17,14 +17,14 @@ function open(){return new Promise((res,rej)=>{const r=indexedDB.open('wedding-p
 const tx=(m)=>db.transaction('q',m).objectStore('q');
 const all=()=>new Promise(r=>{const q=tx('readonly').getAll();q.onsuccess=()=>r(q.result.sort((a,b)=>a.ts-b.ts));q.onerror=()=>r([])});
 const put=o=>new Promise(r=>{const q=tx('readwrite').put(o);q.onsuccess=r;q.onerror=r});
-async function shrink(file,max=2400){const bm=await createImageBitmap(file);const k=Math.min(1,max/Math.max(bm.width,bm.height));const cv=document.createElement('canvas');cv.width=Math.round(bm.width*k);cv.height=Math.round(bm.height*k);cv.getContext('2d').drawImage(bm,0,0,cv.width,cv.height);return new Promise(r=>cv.toBlob(r,'image/jpeg',.88))}
-document.getElementById('gal').onchange=document.getElementById('cam').onchange=async e=>{const f=e.target.files[0];e.target.value='';const fr=freeNext;freeNext=false;if(!f)return;try{pending={blob:await shrink(f),n:(!fr&&cur)?cur.n:0};pending.url=URL.createObjectURL(pending.blob);tab='prev';render()}catch(x){alert(t('readFail'))}};
-async function send(){if(!pending)return;const o={id:uid(),ts:Date.now(),challenge:pending.n||0,blob:pending.blob,state:'waiting',tries:0};await put(o);if(pending.n&&cur&&cur.n===pending.n)setCur(null);pending=null;tab='mine';await refresh();flush()}
+async function shrink(file,max=2400,q=.88){const bm=await createImageBitmap(file);const k=Math.min(1,max/Math.max(bm.width,bm.height));const cv=document.createElement('canvas');cv.width=Math.round(bm.width*k);cv.height=Math.round(bm.height*k);cv.getContext('2d').drawImage(bm,0,0,cv.width,cv.height);return new Promise(r=>cv.toBlob(r,'image/jpeg',q))}
+document.getElementById('gal').onchange=document.getElementById('cam').onchange=async e=>{const f=e.target.files[0];e.target.value='';const fr=freeNext;freeNext=false;if(!f)return;try{pending={blob:await shrink(f),thumb:await shrink(f,480,.75),n:(!fr&&cur)?cur.n:0};pending.url=URL.createObjectURL(pending.blob);tab='prev';render()}catch(x){alert(t('readFail'))}};
+async function send(){if(!pending)return;const o={id:uid(),ts:Date.now(),challenge:pending.n||0,blob:pending.blob,thumb:pending.thumb,state:'waiting',tries:0};await put(o);if(pending.n&&cur&&cur.n===pending.n)setCur(null);pending=null;tab='mine';await refresh();flush()}
 let flushing=false;
-async function flush(){if(flushing)return;flushing=true;try{for(const o of await all()){if(o.state==='sent')continue;o.state='sending';await put(o);await draw();
+async function flush(){if(flushing)return;flushing=true;try{for(const o of await all()){if(o.state==='sent'){if(o.thumb&&!o.thDone){try{const r=await fetch(C.API+'/api/upload-thumb',{method:'POST',headers:{'content-type':'image/jpeg','x-upload-key':C.KEY,'x-photo-id':o.id},body:o.thumb});if(r.ok||(r.status>=400&&r.status<500&&r.status!==408&&r.status!==429)){o.thDone=true;await put(o)}}catch(e){}}continue}o.state='sending';await put(o);await draw();
  try{const r=await fetch(C.API+'/api/upload',{method:'POST',headers:{'content-type':'image/jpeg','x-upload-key':C.KEY,'x-photo-id':o.id,'x-challenge':String(o.challenge),'x-client':CL},body:o.blob});
   if(r.ok){o.state='sent';o.blob=o.blob}else{o.state=r.status>=400&&r.status<500&&r.status!==408&&r.status!==429?'failed':'waiting';o.err=r.status}}
- catch(e){o.state='waiting'}o.tries++;await put(o)}}finally{flushing=false}await refresh();if(items.some(o=>o.state==='waiting'))setTimeout(flush,8000)}
+ catch(e){o.state='waiting'}o.tries++;await put(o)}}finally{flushing=false}await refresh();if(items.some(o=>o.state==='waiting'||(o.state==='sent'&&o.thumb&&!o.thDone)))setTimeout(flush,8000)}
 async function refresh(){items=await all();render()}
 async function draw(){items=await all();render()}
 window.addEventListener('online',flush);

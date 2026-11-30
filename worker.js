@@ -26,6 +26,11 @@ export default{async fetch(req,env){
   await env.BUCKET.put('photos/'+id,buf,{httpMetadata:{contentType:ct}});
   const m={id,ts:Date.now(),challenge:ch,star:false,pub:false};
   await env.BUCKET.put('meta/'+id+'.json',JSON.stringify(m));return J({ok:true,id});}
+ if(p==='/api/upload-thumb'&&req.method==='POST'){
+  if(!guestOk(env,req))return J({error:'forbidden'},403);
+  const id=req.headers.get('x-photo-id')||'';if(!ID.test(id)||!(await meta(env,id)))return J({error:'unknown photo'},404);
+  const buf=await req.arrayBuffer();if(buf.byteLength<200||buf.byteLength>250000)return J({error:'size'},413);
+  await env.BUCKET.put('thumbs/'+id,buf,{httpMetadata:{contentType:'image/jpeg'}});return J({ok:true,id});}
  if(p==='/api/claim'&&req.method==='POST'){
   if(!guestOk(env,req))return J({error:'forbidden'},403);
   const b=await req.json(),cl=String(b.client||'');if(!ID.test(cl))return J({error:'bad client'},400);
@@ -56,6 +61,7 @@ export default{async fetch(req,env){
   return J({challenges:out})}
  const r=role(env,tok);if(!r)return J({error:'forbidden'},403);
  if(p==='/api/photos'){const out=[];let c;do{const l=await env.BUCKET.list({prefix:'meta/',cursor:c});for(const o of l.objects){const m=await meta(env,o.key.slice(5,-5));if(m)out.push(r==='couple'?m:{id:m.id,ts:m.ts,challenge:m.challenge,pick:!!m.pick,printed:!!m.printed})}c=l.truncated?l.cursor:null}while(c);out.sort((a,b)=>a.ts-b.ts);return J({role:r,photos:out})}
+ if(p.startsWith('/api/thumb/')){const id=p.slice(11);if(!ID.test(id))return J({error:'not found'},404);const o=await env.BUCKET.get('thumbs/'+id);if(!o)return J({error:'no thumb'},404);return new Response(o.body,{headers:{'content-type':'image/jpeg','access-control-allow-origin':'*','cache-control':'private, max-age=86400'}})}
  if(p.startsWith('/api/photo/')){const id=p.slice(11);const m=ID.test(id)&&await meta(env,id);if(!m)return J({error:'not found'},404);return img(env,id,u.searchParams.get('dl'))}
  if(p==='/api/mark'&&req.method==='POST'){const b=await req.json();if(r!=='couple'&&!(r==='sister'&&Object.keys(b).every(k=>k==='ids'||k==='printed'||k==='pick')))return J({error:'forbidden'},403);const ids=(b.ids||[]).filter(i=>ID.test(i));
   for(const id of ids){const m=await meta(env,id);if(!m)continue;if('printed'in b)m.printed=!!b.printed;if('pick'in b){m.pick=!!b.pick;if(!m.pick)m.printed=false}if(r==='sister'){await env.BUCKET.put('meta/'+id+'.json',JSON.stringify(m));continue}if('star'in b)m.star=!!b.star;if('pub'in b)m.pub=!!b.pub;await env.BUCKET.put('meta/'+id+'.json',JSON.stringify(m))}return J({ok:true,count:ids.length})}
