@@ -3,8 +3,10 @@
 // Roles: guests upload only (UPLOAD_KEY). Couple: everything (COUPLE_TOKEN). Sister: sees ALL photos, picks which to print (pick) and ticks printed; cannot publish, star or delete (SISTER_TOKEN).
 // Guests see published photos only. Nothing is public until the couple publish a photo.
 const J=(o,s=200)=>new Response(JSON.stringify(o),{status:s,headers:{'content-type':'application/json','access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'GET,POST,OPTIONS','cache-control':'no-store'}});
-const MOM=['ceremony','cocktail','party'];
+const MOM=['ceremony','cocktail','party','preboda'];
 const ID=/^[A-Za-z0-9_-]{8,64}$/;
+const CLOSE=Date.parse('2027-03-08T23:00:00.000Z'); // uploads close at the end of Mon 8 Mar 2027, midnight Madrid time (CET)
+const closed=()=>Date.now()>=CLOSE;
 async function meta(env,id){const o=await env.BUCKET.get('meta/'+id+'.json');return o?await o.json():null}
 const role=(env,t)=>t&&env.COUPLE_TOKEN&&t===env.COUPLE_TOKEN?'couple':t&&env.SISTER_TOKEN&&t===env.SISTER_TOKEN?'sister':null;
 const isEditor=(env,t)=>!!t&&((env.COUPLE_TOKEN&&t===env.COUPLE_TOKEN)||(env.EDITOR_TOKEN&&t===env.EDITOR_TOKEN));
@@ -17,6 +19,7 @@ export default{async fetch(req,env){
  const u=new URL(req.url),p=u.pathname,tok=u.searchParams.get('t')||req.headers.get('x-token');
  try{
  if(p==='/api/upload'&&req.method==='POST'){
+  if(closed())return J({error:'closed'},403);
   if(!env.UPLOAD_KEY||req.headers.get('x-upload-key')!==env.UPLOAD_KEY)return J({error:'forbidden'},403);
   const id=req.headers.get('x-photo-id')||'';if(!ID.test(id))return J({error:'bad id'},400);
   const ch=Number(req.headers.get('x-challenge'))||0,cl=req.headers.get('x-client')||'';
@@ -28,6 +31,7 @@ export default{async fetch(req,env){
   const mo=req.headers.get('x-moment')||'';const m={id,ts:Date.now(),challenge:ch,star:false,pub:false};if(MOM.includes(mo))m.moment=mo;
   await env.BUCKET.put('meta/'+id+'.json',JSON.stringify(m));return J({ok:true,id});}
  if(p==='/api/upload-thumb'&&req.method==='POST'){
+  if(closed())return J({error:'closed'},403);
   if(!guestOk(env,req))return J({error:'forbidden'},403);
   const id=req.headers.get('x-photo-id')||'';if(!ID.test(id)||!(await meta(env,id)))return J({error:'unknown photo'},404);
   const buf=await req.arrayBuffer();if(buf.byteLength<200||buf.byteLength>250000)return J({error:'size'},413);
@@ -37,6 +41,7 @@ export default{async fetch(req,env){
  if(p==='/api/admin/welcome'&&req.method==='POST'){if(!(env.COUPLE_TOKEN&&tok===env.COUPLE_TOKEN))return J({error:'forbidden'},403);const b=await req.json();const keep={names:String(b.names||'').slice(0,120),date:String(b.date||'').slice(0,80),venue:String(b.venue||'').slice(0,120),text:{}};for(const l of ['en','es','de'])if(b.text&&b.text[l])keep.text[l]=String(b.text[l]).slice(0,2000);await env.BUCKET.put('welcome.json',JSON.stringify(keep));return J({ok:true})}
  if(p.startsWith('/api/admin/welcome-photo/')&&req.method==='POST'){if(!(env.COUPLE_TOKEN&&tok===env.COUPLE_TOKEN))return J({error:'forbidden'},403);const n=p.slice(25);if(!/^[1-3]$/.test(n))return J({error:'bad slot'},400);const buf=await req.arrayBuffer();if(buf.byteLength<1000||buf.byteLength>800000)return J({error:'size'},413);await env.BUCKET.put('welcome/'+n,buf,{httpMetadata:{contentType:'image/jpeg'}});return J({ok:true})}
  if(p==='/api/claim'&&req.method==='POST'){
+  if(closed())return J({error:'closed'},403);
   if(!guestOk(env,req))return J({error:'forbidden'},403);
   const b=await req.json(),cl=String(b.client||'');if(!ID.test(cl))return J({error:'bad client'},400);
   const list=await chals(env);if(!list.length)return J({error:'none'},404);
