@@ -55,10 +55,10 @@ export default{async fetch(req,env){
   for(let n=1;n<=list.length;n++){const c=await claimOf(env,n);out.push({n,text:list[n-1],status:ms.some(m=>m.challenge===n)?'done':c?'handed out':'free'})}
   return J({challenges:out})}
  const r=role(env,tok);if(!r)return J({error:'forbidden'},403);
- if(p==='/api/photos'){const out=[];let c;do{const l=await env.BUCKET.list({prefix:'meta/',cursor:c});for(const o of l.objects){const m=await meta(env,o.key.slice(5,-5));if(m&&(r==='couple'||m.star))out.push(r==='couple'?m:{id:m.id,ts:m.ts,challenge:m.challenge,star:true})}c=l.truncated?l.cursor:null}while(c);out.sort((a,b)=>a.ts-b.ts);return J({role:r,photos:out})}
+ if(p==='/api/photos'){const out=[];let c;do{const l=await env.BUCKET.list({prefix:'meta/',cursor:c});for(const o of l.objects){const m=await meta(env,o.key.slice(5,-5));if(m&&(r==='couple'||m.star))out.push(r==='couple'?m:{id:m.id,ts:m.ts,challenge:m.challenge,star:true,printed:!!m.printed})}c=l.truncated?l.cursor:null}while(c);out.sort((a,b)=>a.ts-b.ts);return J({role:r,photos:out})}
  if(p.startsWith('/api/photo/')){const id=p.slice(11);const m=ID.test(id)&&await meta(env,id);if(!m||(r==='sister'&&!m.star))return J({error:'not found'},404);return img(env,id,u.searchParams.get('dl'))}
- if(p==='/api/mark'&&req.method==='POST'){if(r!=='couple')return J({error:'forbidden'},403);const b=await req.json();const ids=(b.ids||[]).filter(i=>ID.test(i));
-  for(const id of ids){const m=await meta(env,id);if(!m)continue;if('star'in b)m.star=!!b.star;if('pub'in b)m.pub=!!b.pub;await env.BUCKET.put('meta/'+id+'.json',JSON.stringify(m))}return J({ok:true,count:ids.length})}
+ if(p==='/api/mark'&&req.method==='POST'){const b=await req.json();if(r!=='couple'&&!(r==='sister'&&Object.keys(b).every(k=>k==='ids'||k==='printed')))return J({error:'forbidden'},403);const ids=(b.ids||[]).filter(i=>ID.test(i));
+  for(const id of ids){const m=await meta(env,id);if(!m||(r==='sister'&&!m.star))continue;if('printed'in b)m.printed=!!b.printed;if(r==='sister'){await env.BUCKET.put('meta/'+id+'.json',JSON.stringify(m));continue}if('star'in b)m.star=!!b.star;if('pub'in b)m.pub=!!b.pub;await env.BUCKET.put('meta/'+id+'.json',JSON.stringify(m))}return J({ok:true,count:ids.length})}
  return J({error:'not found'},404);
  }catch(e){return J({error:'server'},500)}}};
 async function img(env,id,dl){const o=await env.BUCKET.get('photos/'+id);if(!o)return J({error:'not found'},404);

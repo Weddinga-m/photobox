@@ -1,6 +1,6 @@
-name = "wedding-photos-test"
+name = "wedding-photos"
 main = "worker.js"
 compatibility_date = "2026-11-01"
 [[r2_buckets]]
 binding = "BUCKET"
-bucket_name = "wedding-photos-test"
+bucket_name = "wedding-photos"

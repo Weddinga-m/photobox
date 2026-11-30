@@ -1,5 +1,5 @@
 // Local test: runs worker.js against an in-memory R2 stand-in. Run: node test/mock.mjs
-import http from 'node:http';import w from './worker.js';
+import http from 'node:http';import w from '../worker/worker.js';
 const store=new Map();
 const env={UPLOAD_KEY:'UK',COUPLE_TOKEN:'CT',EDITOR_TOKEN:'ET',SISTER_TOKEN:'ST',BUCKET:{
  async get(k){if(!store.has(k))return null;const v=store.get(k);return{httpMetadata:v.o.httpMetadata,body:v.b,async json(){return JSON.parse(Buffer.from(v.b).toString())}}},
