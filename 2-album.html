@@ -1,0 +1,19 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Album</title>
+<link rel="stylesheet" href="common.css"><script src="config.js"></script></head><body>
+<header id="h">Wedding album<small id="sm"></small></header><main><div id="v"></div></main>
+<script>
+const P=new URLSearchParams(location.search),T=P.get('t')||'',A=CFG.API;let ph=[],role='',f='all',sel=new Set(),blobs={};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function api(p,o){const r=await fetch(A+p+(p.includes('?')?'&':'?')+'t='+encodeURIComponent(T),o);if(!r.ok)throw new Error(r.status);return r}
+async function load(){try{const j=await (await api('/api/photos')).json();role=j.role;ph=j.photos;for(const p of ph)if(!blobs[p.id]){blobs[p.id]=URL.createObjectURL(await (await api('/api/photo/'+p.id)).blob())}render()}catch(e){document.getElementById('v').innerHTML='<div class="card bad">No access. Check the link you were given.</div>'}}
+const vis=()=>ph.filter(p=>f=='all'||(f=='ch'&&p.challenge)||(f=='free'&&!p.challenge)||(f=='star'&&p.star)||(f=='pub'&&p.pub));
+function render(){const c=role=='couple';document.getElementById('sm').textContent=c?ph.length+' photos · '+ph.filter(p=>p.star).length+' starred for print · '+ph.filter(p=>p.pub).length+' published':ph.length+' photos picked for print (view only)';
+ const fs=c?[['all','All'],['ch','Challenge'],['free','Free shots'],['star','Starred'],['pub','Published']]:[];
+ let h=(c?`<div class="tabs">${fs.map(([k,l])=>`<button class="s ${f==k?'on':''}" onclick="f='${k}';render()">${l}</button>`).join('')}</div>`:'');
+ if(c)h+=`<div class="card"><div class="row"><button class="s o" onclick="act('star',true)">Star (${sel.size})</button><button class="s o" onclick="act('star',false)">Unstar</button></div><div class="row" style="margin-top:8px"><button class="s" onclick="act('pub',true)">Publish selected to guests</button><button class="s o" onclick="act('pub',false)">Unpublish</button></div><div class="muted" style="margin-top:6px">Guests see nothing until you publish. Selected: ${sel.size}</div></div>`;
+ h+=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">${vis().map(p=>`<div style="position:relative"><img src="${blobs[p.id]||''}" style="width:100%;border-radius:6px;${sel.has(p.id)?'outline:4px solid var(--gold)':''}" ${c?`onclick="tog('${p.id}')"`:''}><span style="position:absolute;left:6px;top:6px">${p.star?'<span class="chip">&#9733; print</span>':''}${p.pub?'<span class="chip">published</span>':''}</span><a class="chip" style="position:absolute;right:6px;bottom:6px" href="${A}/api/photo/${p.id}?dl=1&t=${encodeURIComponent(T)}" download>Download</a></div>`).join('')}</div>`;
+ document.getElementById('v').innerHTML=h}
+function tog(id){sel.has(id)?sel.delete(id):sel.add(id);render()}
+async function act(k,v){if(!sel.size)return alert('Tap photos to select first');await api('/api/mark',{method:'POST',body:JSON.stringify({ids:[...sel],[k]:v})});sel.clear();await load()}
+load();
+</script></body></html>

@@ -1,0 +1,14 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Challenges</title>
+<link rel="stylesheet" href="common.css"><script src="config.js"></script></head><body>
+<header>Photo challenges<small id="sm"></small></header><main><div id="v"></div></main>
+<script>
+const T=new URLSearchParams(location.search).get('t')||'',A=CFG.API;let L=[],msg='';
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function load(body){try{const r=await fetch(A+'/api/admin/challenges?t='+encodeURIComponent(T),body?{method:'POST',body:JSON.stringify(body)}:{});const j=await r.json();if(!r.ok){msg=j.error||'Error';render();return}L=j.challenges;render()}catch(e){msg='Could not reach the server';render()}}
+const ST={free:['Free','muted'],'handed out':['Handed out','warn'],done:['Photo received','ok']};
+function render(){document.getElementById('sm').textContent=L.length+' challenges · '+L.filter(c=>c.status=='done').length+' done · '+L.filter(c=>c.status=='handed out').length+' handed out · '+L.filter(c=>c.status=='free').length+' free';
+ document.getElementById('v').innerHTML=(msg?`<div class="card bad">${esc(msg)}</div>`:'')+`<div class="card"><label>Challenges, one per line. The line order is the challenge number (the number printed on the cards). Challenges already handed out cannot be removed.</label><textarea id="ta" rows="10">${esc(L.map(c=>c.text).join('\n'))}</textarea><div style="margin-top:8px"><button onclick="msg='';load({list:document.getElementById('ta').value.split('\\n')})">Save</button></div></div>
+ <div class="card"><b>Progress</b>${L.map(c=>`<div class="li row"><span><b>${c.n}.</b> ${esc(c.text)}</span><span class="${ST[c.status][1]}" style="flex:none">${ST[c.status][0]}</span></div>`).join('')||'<div class="muted">No challenges yet.</div>'}</div>
+ <div class="card"><button class="o" onclick="print()">Print cards list</button></div>`}
+load();
+</script></body></html>
