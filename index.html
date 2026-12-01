@@ -74,7 +74,7 @@ async function draw(){items=await all();render()}
 window.addEventListener('online',flush);
 function retry(id){const o=items.find(x=>x.id==id);o.state='waiting';put(o).then(flush)}
 const url=b=>URL.createObjectURL(b);
-const chCard=()=>closed()?'':`<div class="card">${cur?`<div class="muted">${t('chNo',cur.n)}</div><div style="font-size:21px;margin:6px 0 12px"><b>${esc(cur.text)}</b></div><button class="bigbtn" onclick="freeNext=false;document.getElementById('cam').click()">${t('takeCh')}</button><div class="row" style="margin-top:10px"><button class="o s" ${busy?'disabled':''} onclick="another()">${t('another')}</button></div>`:`<div class="muted">${t('photoCh')}</div><button class="bigbtn" style="margin:8px 0" ${busy?'disabled':''} onclick="claim({})">${t('giveCh')}</button><div class="row"><input id="cardn" type="number" inputmode="numeric" placeholder="${t('cardPh')}"><button class="o" ${busy?'disabled':''} onclick="useCard()">${t('useIt')}</button></div>`}</div>`;
+const chCard=()=>closed()?'':`<div class="card">${cur?`<div class="muted">${t('chNo',cur.n)}</div><div style="font-size:21px;margin:6px 0 12px"><b>${esc(cur.text)}</b></div><button class="bigbtn" onclick="freeNext=false;document.getElementById('cam').click()">${t('takeCh')}</button>`:`<div class="muted">${t('photoCh')}</div><button class="bigbtn" style="margin:8px 0" ${busy?'disabled':''} onclick="claim({})">${t('giveCh')}</button><div class="row"><input id="cardn" type="number" inputmode="numeric" placeholder="${t('cardPh')}"><button class="o" ${busy?'disabled':''} onclick="useCard()">${t('useIt')}</button></div>`}</div>`;
 function camView(){const w=items.filter(o=>o.state!=='sent').length;
  let h='';
  if(msg)h+=`<div class="card" style="border-color:#b36b00"><span class="warn">${esc(msg)}</span></div>`;
@@ -95,7 +95,6 @@ function render(){const w=items.filter(o=>o.state!=='sent').length;
  document.getElementById('view').innerHTML=h}
 async function loadFav(){if(pubIds!==null)return;pubIds=null;try{const r=await fetch(C.API+'/api/public');pubIds=(await r.json()).ids}catch(e){pubIds='err'}if(tab=='today')render()}
 async function claim(body){busy=true;msg='';render();try{const r=await fetch(C.API+'/api/claim',{method:'POST',headers:{'x-upload-key':C.KEY,'content-type':'application/json'},body:JSON.stringify({client:CL,...body})});const j=await r.json();if(r.ok)setCur({n:j.n,text:j.text});else msg=r.status==409?t('e409'):r.status==404&&body.number?t('e404'):r.status==410?t('e410'):t('eGet')}catch(e){msg=t('noSig')}busy=false;render()}
-async function another(){if(!cur)return;busy=true;render();try{const r=await fetch(C.API+'/api/release',{method:'POST',headers:{'x-upload-key':C.KEY,'content-type':'application/json'},body:JSON.stringify({client:CL,n:cur.n})});if(r.ok){setCur(null);await claim({})}else{msg=t('already');busy=false;render()}}catch(e){msg=t('noSig2');busy=false;render()}}
 function useCard(){const v=parseInt(document.getElementById('cardn').value);if(!v)return;claim({number:v})}
 (async()=>{db=await open();await refresh();flush();loadWel();loadFav()})();
 </script></body></html>
