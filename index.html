@@ -9,6 +9,7 @@ main{max-width:420px;margin:0 auto;padding:14px}
 button,.btn{background:var(--p);border-radius:20px}
 button.o{background:#fff;color:var(--p);border:1px solid var(--p)}button.d{background:#fff;color:#b00020;border:1px solid #b00020}
 .tabs button{background:#fff;color:var(--p);border:1px solid var(--p);border-radius:20px;padding:8px 13px;font-size:14px;white-space:normal}
+.tabs .tablabel{background:var(--p);color:#fff;border:1px solid var(--p);border-radius:20px;padding:8px 13px;font-size:14px;white-space:normal;max-width:100%;overflow-wrap:anywhere}
 .tabs button.on{background:var(--p);color:#fff}
 .tabs{flex-wrap:wrap;overflow-x:visible}.row:has(#cardn){flex-wrap:wrap}.row #cardn{flex:1 1 9em;min-width:0}.tabs button{max-width:100%;overflow-wrap:anywhere}.guide-hero{background:#e9eacc;text-align:center}.guide-card small{display:block;color:var(--p);font-weight:700;margin-bottom:5px}.guide-card a{color:#344422;font-weight:700}.guide-card p{margin:7px 0}.offline-indicator{color:var(--p);font-size:.875em;margin:8px 4px 14px}
 h1{font-family:Georgia,serif;font-weight:normal;text-align:center;color:var(--p);font-size:32px;margin:6px 0 2px}
@@ -124,7 +125,7 @@ function fridayView(){const a=F[LG],w=GW[gi()];return `<div class="card"><h1>${t
 
 function backToPreboda(){const p=new URLSearchParams();if(C.KEY)p.set('k',C.KEY);if(P.get('api'))p.set('api',P.get('api'));return '/preboda/'+(p.size?'?'+p:'');}
 function render(){document.documentElement.lang=LG;const w=items.filter(o=>o.state!=='sent').length;
- let h=langBar()+`<div class="tabs">${friday?`<button class="${['friday','guide'].includes(tab)?'on':''}" onclick="tab='friday';render()">${t('friday')}</button>`:''}<button class="${['cam','prev'].includes(tab)?'on':''}" onclick="cameraMoment=friday?'preboda':'';tab='cam';render()">${t('cam')}${w?' ('+w+')':''}</button><button class="${['today','seat','home'].includes(tab)?'on':''}" onclick="tab='today';render();loadWel();loadFav()">${t('info')}</button></div>`;
+ let h=langBar()+`<div class="tabs">${friday?`<button class="${['friday','guide'].includes(tab)?'on':''}" onclick="tab='friday';render()">${t('friday')}</button>`:''}<button class="${['cam','prev'].includes(tab)?'on':''}" onclick="cameraMoment=friday?'preboda':'';tab='cam';render()">${t('cam')}${w?' ('+w+')':''}</button>${['today','seat','home'].includes(tab)?`<span class="tablabel" aria-current="true">${t('info')}</span>`:`<button onclick="tab='today';render();loadWel();loadFav()">${t('info')}</button>`}</div>`;
  if(tab==='friday')h+=fridayView();if(tab==='guide'&&friday)h+=guideView();
  if(viaPreboda&&['today','seat','home'].includes(tab))h+=`<div style="margin:10px 0"><a class="lb" href="${esc(backToPreboda())}">‹ ${{en:'Back to Pre-boda',es:'Volver a Pre-boda',de:'Zurück zur Pre-Boda'}[LG]}</a></div>`;
  if(['today','seat','home'].includes(tab))h+=`<div class="tabs"><button onclick="tab='today';render()">${t('today')}</button><button onclick="tab='seat';render()">${t('seat')}</button><button onclick="tab='home';render()">${t('home')}</button></div>`;
